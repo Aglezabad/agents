@@ -26,11 +26,11 @@ exit /b 1
 echo Usage: %~nx0 --provider ^<github^|opencode^|cursor^|codex^|claude^>
 echo.
 echo Providers:
-echo   github   Install GitHub Copilot agent files to %%USERPROFILE%%\.config\github-copilot\agents\
+echo   github   Install GitHub Copilot agent files to %%USERPROFILE%%\.copilot\agents\
 echo   opencode Install OpenCode agent files to %%USERPROFILE%%\.config\opencode\agents\
-echo   cursor   Install Cursor agent files to %%USERPROFILE%%\.config\cursor\agents\
-echo   codex    Install GitHub Codex agent files to %%USERPROFILE%%\.config\codex\agents\
-echo   claude   Install Claude Code agent files to %%USERPROFILE%%\.config\claude\agents\
+echo   cursor   Install Cursor agent files to %%USERPROFILE%%\.cursor\agents\
+echo   codex    Install GitHub Codex custom agent files to %%USERPROFILE%%\.codex\agents\
+echo   claude   Install Claude Code agent files to %%USERPROFILE%%\.claude\agents\
 exit /b 0
 
 :done_parsing
@@ -45,7 +45,7 @@ if "%PROVIDER%"=="" (
 if "%PROVIDER%"=="github" (
     set "OUT_DIR=.github\agents"
     set "EXT=agent.md"
-    set "TARGET_DIR=%USERPROFILE%\.config\github-copilot\agents"
+    set "TARGET_DIR=%USERPROFILE%\.copilot\agents"
 )
 if "%PROVIDER%"=="opencode" (
     set "OUT_DIR=.opencode\agents"
@@ -55,17 +55,17 @@ if "%PROVIDER%"=="opencode" (
 if "%PROVIDER%"=="cursor" (
     set "OUT_DIR=.cursor\agents"
     set "EXT=md"
-    set "TARGET_DIR=%USERPROFILE%\.config\cursor\agents"
+    set "TARGET_DIR=%USERPROFILE%\.cursor\agents"
 )
 if "%PROVIDER%"=="codex" (
     set "OUT_DIR=.codex\agents"
-    set "EXT=md"
-    set "TARGET_DIR=%USERPROFILE%\.config\codex\agents"
+    set "EXT=toml"
+    set "TARGET_DIR=%USERPROFILE%\.codex\agents"
 )
 if "%PROVIDER%"=="claude" (
     set "OUT_DIR=.claude\agents"
     set "EXT=md"
-    set "TARGET_DIR=%USERPROFILE%\.config\claude\agents"
+    set "TARGET_DIR=%USERPROFILE%\.claude\agents"
 )
 if "%OUT_DIR%"=="" (
     echo Error: unknown provider '%PROVIDER%' >&2

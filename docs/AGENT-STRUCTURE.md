@@ -2,7 +2,7 @@
 
 Every agent lives in `agents/` as a single plain-text file. That file is the only
 source of truth: the provider files (`.github/agents/`, `.opencode/agents/`,
-`.cursor/agents/`, `.codex/agents/`, `.claude/agents/`) are generated from it.
+`.cursor/agents/`, `.codex/agents/*.toml`, `.claude/agents/`) are generated from it.
 
 ## 1. File location and name
 
@@ -14,6 +14,19 @@ agents/<ID>.txt
 - Use the agent ID as the file name, uppercase, e.g. `agents/ALPHA.txt`.
 - Keep the ID to `A-Z`, `a-z`, `0-9`, `_` and `-`. Any other character is stripped
   by the generator, which can silently change the output file name.
+- Output naming depends on the provider:
+
+  | Provider | Output file | `name` field |
+  | --- | --- | --- |
+  | GitHub Copilot | `<ID>.agent.md` | `NAME` (fallback `ID`) |
+  | OpenCode | `<ID>.md` | `NAME` (fallback `ID`) |
+  | Cursor | `<slug>.md` | `<slug>` |
+  | Claude Code | `<slug>.md` | `<slug>` |
+  | Codex | `<slug>.toml` | `<slug>` |
+
+  `<slug>` is `ID` lowercased with `_` replaced by `-` (for example `ALPHA` ->
+  `alpha`, `FOO_BAR` -> `foo-bar`). The generator fails if two IDs map to the
+  same output name.
 
 ## 2. Metadata header
 
@@ -27,8 +40,8 @@ DESCRIPTION: code generation and development.
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| `ID` | Yes | Used for the output file name (`ALPHA.agent.md`, `ALPHA.md`, ...). The generator skips the file if it is missing. |
-| `NAME` | No | Falls back to `ID` when empty. Becomes the `name:` frontmatter field and the `# NAME` heading of the generated file. |
+| `ID` | Yes | Used for the output file name (raw for GitHub/OpenCode, `<slug>` for Cursor/Claude/Codex). The generator skips the file if it is missing. |
+| `NAME` | No | Falls back to `ID` when empty. Becomes the `name:` frontmatter field for GitHub/OpenCode (Cursor/Claude/Codex use `<slug>`) and the `# NAME` heading of the generated file. |
 | `DESCRIPTION` | Yes | One sentence, no trailing period needed. Becomes the `description:` frontmatter field and the entry in `AGENTS.md`. The generator skips the file if it is missing. |
 
 Only the first match of each key is read, so do not repeat them.
@@ -97,7 +110,18 @@ tests/perfo_clean.py      tests/perfo_code.py
 Both a compliant and a non-compliant input let a reviewer be judged on whether it
 flags the right thing — and stays quiet on clean code.
 
-## 6. Generate and commit
+## 6. Provider formats for subagents
+
+- **GitHub Copilot / Claude Code / Cursor:** Markdown with YAML frontmatter
+  (`name`, `description`).
+- **OpenCode:** Markdown with `name`, `description` and `mode: all`, so the
+  agent is selectable both as primary and as a subagent.
+- **Codex:** standalone TOML with `name`, `description` and
+  `developer_instructions` (the `# NAME` heading plus prompt body). `'''`
+  multiline literal strings are used; the generator rejects bodies containing
+  `'''` instead of emitting invalid TOML.
+
+## 7. Generate and commit
 
 ```bash
 # Linux / macOS / WSL
@@ -123,7 +147,7 @@ committed for the entry to exist everywhere. Run
 `./scripts/check-sync.sh --provider <name>` to verify that generated files match
 `agents/`.
 
-## 7. Checklist
+## 8. Checklist
 
 - [ ] `agents/<ID>.txt` created, `ID` / `NAME` / `DESCRIPTION` filled in
 - [ ] First blank line separates metadata from the body

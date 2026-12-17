@@ -62,7 +62,7 @@ case "$PROVIDER" in
         ;;
     codex)
         OUT_DIR=".codex/agents"
-        EXT="md"
+        EXT="toml"
         ;;
     claude)
         OUT_DIR=".claude/agents"

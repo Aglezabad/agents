@@ -16,6 +16,11 @@ NO_PREAMBLE=""
 OUT_DIR=""
 EXT=""
 LABEL=""
+USE_SLUG=0
+
+escape_toml_basic() {
+    printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
 
 # Parse arguments
 while [ $# -gt 0 ]; do
@@ -46,7 +51,7 @@ while [ $# -gt 0 ]; do
             echo "  github   Generate GitHub Copilot agent files (.github/agents/)"
             echo "  opencode Generate OpenCode agent files (.opencode/agents/)"
             echo "  cursor   Generate Cursor agent files (.cursor/agents/)"
-            echo "  codex    Generate GitHub Codex agent files (.codex/agents/)"
+            echo "  codex    Generate GitHub Codex custom agent files (.codex/agents/*.toml)"
             echo "  claude   Generate Claude Code agent files (.claude/agents/)"
             exit 0
             ;;
@@ -80,16 +85,19 @@ case "$PROVIDER" in
         OUT_DIR=".cursor/agents"
         EXT="md"
         LABEL="Cursor"
+        USE_SLUG=1
         ;;
     codex)
         OUT_DIR=".codex/agents"
-        EXT="md"
+        EXT="toml"
         LABEL="GitHub Codex"
+        USE_SLUG=1
         ;;
     claude)
         OUT_DIR=".claude/agents"
         EXT="md"
         LABEL="Claude Code"
+        USE_SLUG=1
         ;;
     *)
         echo "Error: unknown provider '$PROVIDER'" >&2
@@ -105,7 +113,11 @@ fi
 
 # Create and clean only the target directory
 mkdir -p "$OUT_DIR"
-rm -f "$OUT_DIR"/*."$EXT"
+if [ "$EXT" = "toml" ]; then
+    rm -f "$OUT_DIR"/*.toml "$OUT_DIR"/*.md
+else
+    rm -f "$OUT_DIR"/*."$EXT"
+fi
 
 # Build the preamble block once (sorted order, minus any excluded via --no-preamble)
 PREAMBLE_BLOCK=""
@@ -169,6 +181,16 @@ for agent_file in "$AGENTS_DIR"/*.txt; do
         agent_name="$agent_id"
     fi
 
+    # Provider-specific output name (lowercase kebab-case where required)
+    agent_slug=$(printf '%s' "$agent_id" | tr '[:upper:]' '[:lower:]' | tr '_' '-')
+    if [ "$USE_SLUG" = "1" ]; then
+        out_name="$agent_slug"
+        fm_name="$agent_slug"
+    else
+        out_name="$agent_id"
+        fm_name="$agent_name"
+    fi
+
     # Extract body: everything after the first blank line
     body=$(awk 'BEGIN{found=0} !found && /^[[:space:]]*$/ {found=1; next} found {print}' "$agent_file")
 
@@ -184,17 +206,42 @@ for agent_file in "$AGENTS_DIR"/*.txt; do
         echo "Warning: $agent_file has no $PREAMBLE_TAG tag; skipping preambles" >&2
     fi
 
+    # Refuse to silently overwrite when two agents map to the same output name
+    if [ -e "$OUT_DIR/${out_name}.$EXT" ]; then
+        echo "Error: $agent_file maps to already generated $OUT_DIR/${out_name}.$EXT (duplicate output name)" >&2
+        exit 1
+    fi
+
     # Generate file for the selected provider
-    {
-        echo "---"
-        echo "name: $agent_name"
-        echo "description: $agent_desc"
-        echo "---"
-        echo ""
-        echo "# $agent_name"
-        echo ""
-        printf '%s\n' "$body"
-    } > "$OUT_DIR/${agent_id}.$EXT"
+    if [ "$EXT" = "toml" ]; then
+        body_with_heading=$(printf '# %s\n\n%s' "$agent_name" "$body")
+        if printf '%s\n' "$body_with_heading" | grep -qF "'''"; then
+            echo "Error: $agent_file body contains ''' which is not supported in a TOML literal string" >&2
+            exit 1
+        fi
+        {
+            printf 'name = "%s"\n' "$agent_slug"
+            printf 'description = "%s"\n' "$(escape_toml_basic "$agent_desc")"
+            printf '\n'
+            printf "developer_instructions = '''\n"
+            printf '%s\n' "$body_with_heading"
+            printf "'''\n"
+        } > "$OUT_DIR/${out_name}.$EXT"
+    else
+        {
+            printf '%s\n' "---"
+            printf 'name: %s\n' "$fm_name"
+            printf 'description: %s\n' "$agent_desc"
+            if [ "$PROVIDER" = "opencode" ]; then
+                printf '%s\n' "mode: all"
+            fi
+            printf '%s\n' "---"
+            printf '\n'
+            printf '# %s\n' "$agent_name"
+            printf '\n'
+            printf '%s\n' "$body"
+        } > "$OUT_DIR/${out_name}.$EXT"
+    fi
 
     # Append to AGENTS.md
     {

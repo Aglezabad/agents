@@ -68,11 +68,15 @@ scripts\generate.bat --provider claude
 
 This generates files in the provider's expected directory:
 - `.github/agents/*.agent.md` — GitHub Copilot
-- `.opencode/agents/*.md` — OpenCode
-- `.cursor/agents/*.md` — Cursor
-- `.codex/agents/*.md` — GitHub Codex
-- `.claude/agents/*.md` — Claude Code
+- `.opencode/agents/*.md` — OpenCode (`mode: all`, usable as primary or subagent)
+- `.cursor/agents/*.md` — Cursor (lowercase kebab-case names)
+- `.codex/agents/*.toml` — GitHub Codex custom agents (lowercase kebab-case names)
+- `.claude/agents/*.md` — Claude Code (lowercase kebab-case names)
 - `AGENTS.md` — human-readable master index (always generated)
+
+Claude Code, Cursor and Codex output names are derived from the source ID,
+lowercased with `_` replaced by `-` (for example `ALPHA` becomes `alpha`).
+GitHub Copilot and OpenCode keep the source ID and `NAME`.
 
 ### Install Agents Globally
 
@@ -113,6 +117,14 @@ scripts\install.bat --provider github
 :: GitHub Codex
 scripts\install.bat --provider codex
 ```
+
+Installed files go to the documented user-level locations:
+
+- GitHub Copilot: `~/.copilot/agents/`
+- OpenCode: `~/.config/opencode/agents/`
+- Cursor: `~/.cursor/agents/`
+- Codex: `~/.codex/agents/`
+- Claude Code: `~/.claude/agents/`
 
 ### Verify Synchronization
 
@@ -181,8 +193,17 @@ See [`docs/AGENT-STRUCTURE.md`](docs/AGENT-STRUCTURE.md) for the full file forma
 
 ## Usage
 
-- **GitHub Copilot / Codex:** prefix requests with `AGENT: <NAME> — <task>`
-- **OpenCode:** agents are available after installation
-- **Cursor / Claude Code:** refer to the provider's documentation for invoking custom agents
+All generated agents are available as subagents:
+
+- **GitHub Copilot:** prefix requests with `AGENT: <NAME> — <task>`; custom
+  agents can also be invoked by the subagent/delegation tool
+- **OpenCode:** agents are available after installation as primary agents and
+  subagents (`mode: all`); ask the primary agent to use `<ID>` as a subagent
+- **Cursor:** use lowercase names (`/alpha`), or ask the agent to delegate to
+  the `alpha` subagent
+- **Claude Code:** ask Claude to delegate to the lowercase subagent name (for
+  example `alpha`)
+- **Codex:** ask Codex to delegate to the custom agent by its lowercase name
+  (for example `alpha`)
 
 See `AGENTS.md` for full agent prompts and recommended workflows.

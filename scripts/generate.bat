@@ -10,6 +10,7 @@ set "NO_PREAMBLE="
 set "OUT_DIR="
 set "EXT="
 set "LABEL="
+set "USE_SLUG=0"
 
 rem Parse arguments
 :parse_args
@@ -46,7 +47,7 @@ echo Providers:
 echo   github   Generate GitHub Copilot agent files (.github\agents\^)
 echo   opencode Generate OpenCode agent files (.opencode\agents\^)
 echo   cursor   Generate Cursor agent files (.cursor\agents\^)
-echo   codex    Generate GitHub Codex agent files (.codex\agents\^)
+echo   codex    Generate GitHub Codex custom agent files (.codex\agents\*.toml)
 echo   claude   Generate Claude Code agent files (.claude\agents\^)
 exit /b 0
 
@@ -73,16 +74,19 @@ if "%PROVIDER%"=="cursor" (
     set "OUT_DIR=.cursor\agents"
     set "EXT=md"
     set "LABEL=Cursor"
+    set "USE_SLUG=1"
 )
 if "%PROVIDER%"=="codex" (
     set "OUT_DIR=.codex\agents"
-    set "EXT=md"
+    set "EXT=toml"
     set "LABEL=GitHub Codex"
+    set "USE_SLUG=1"
 )
 if "%PROVIDER%"=="claude" (
     set "OUT_DIR=.claude\agents"
     set "EXT=md"
     set "LABEL=Claude Code"
+    set "USE_SLUG=1"
 )
 if "%LABEL%"=="" (
     echo Error: unknown provider '%PROVIDER%' >&2
@@ -97,7 +101,12 @@ if not exist "%AGENTS_DIR%" (
 
 rem Create and clean only the target directory
 if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
-del /q "%OUT_DIR%\*.%EXT%" 2>nul
+if "%EXT%"=="toml" (
+    del /q "%OUT_DIR%\*.toml" 2>nul
+    del /q "%OUT_DIR%\*.md" 2>nul
+) else (
+    del /q "%OUT_DIR%\*.%EXT%" 2>nul
+)
 
 rem Build the preamble block once into a temp file (sorted order, minus any
 rem excluded via --no-preamble). Lines are streamed with echo instead of being
@@ -172,15 +181,60 @@ for %%f in (%AGENTS_DIR%\*.txt) do (
         ) else (
             if "!agent_name!"=="" set "agent_name=!agent_id!"
 
-            rem Pass 2a: write frontmatter
-            > "%OUT_DIR%\!agent_id!.%EXT%" (
-                echo ---
-                echo name: !agent_name!
-                echo description: !agent_desc!
-                echo ---
-                echo.
-                echo # !agent_name!
-                echo.
+            call :slugify "!agent_id!"
+            set "agent_slug=!slug_out!"
+            if "%USE_SLUG%"=="1" (
+                set "out_name=!agent_slug!"
+                set "fm_name=!agent_slug!"
+            ) else (
+                set "out_name=!agent_id!"
+                set "fm_name=!agent_name!"
+            )
+            set "agent_desc_esc=!agent_desc!"
+            set "agent_desc_esc=!agent_desc_esc:\=\\!"
+            set "agent_desc_esc=!agent_desc_esc:"=\"!"
+
+            if exist "%OUT_DIR%\!out_name!.%EXT%" (
+                echo Error: %%f maps to already generated %OUT_DIR%\!out_name!.%EXT% ^(duplicate output name^) >&2
+                exit /b 1
+            )
+
+            if "%PROVIDER%"=="codex" (
+                findstr /L /C:"'''" "%%f" >nul
+                if not errorlevel 1 (
+                    echo Error: %%f body contains ''' which is not supported in TOML literal string >&2
+                    exit /b 1
+                )
+                if defined PREAMBLE_TMP (
+                    findstr /L /C:"'''" "%PREAMBLE_TMP%" >nul
+                    if not errorlevel 1 (
+                        echo Error: preambles contain ''' which is not supported in TOML literal string >&2
+                        exit /b 1
+                    )
+                )
+            )
+
+            rem Pass 2a: write Markdown frontmatter or TOML header
+            if "%EXT%"=="toml" (
+                > "%OUT_DIR%\!out_name!.%EXT%" (
+                    echo name = "!agent_slug!"
+                    echo description = "!agent_desc_esc!"
+                    echo.
+                    echo developer_instructions = '''
+                    echo # !agent_name!
+                    echo.
+                )
+            ) else (
+                > "%OUT_DIR%\!out_name!.%EXT%" (
+                    echo ---
+                    echo name: !fm_name!
+                    echo description: !agent_desc!
+                    if "%PROVIDER%"=="opencode" echo mode: all
+                    echo ---
+                    echo.
+                    echo # !agent_name!
+                    echo.
+                )
             )
 
             rem Pass 2b: stream the body, injecting the preamble block at the
@@ -195,15 +249,18 @@ for %%f in (%AGENTS_DIR%\*.txt) do (
                 ) else (
                     if "!line!"=="%PREAMBLE_TAG%" (
                         set "has_tag=1"
-                        if defined PREAMBLE_TMP type "%PREAMBLE_TMP%" >> "%OUT_DIR%\!agent_id!.%EXT%"
+                        if defined PREAMBLE_TMP type "%PREAMBLE_TMP%" >> "%OUT_DIR%\!out_name!.%EXT%"
                     ) else (
                         if "!line!"=="" (
-                            >> "%OUT_DIR%\!agent_id!.%EXT%" echo.
+                            >> "%OUT_DIR%\!out_name!.%EXT%" echo.
                         ) else (
-                            >> "%OUT_DIR%\!agent_id!.%EXT%" echo:!line!
+                            >> "%OUT_DIR%\!out_name!.%EXT%" echo:!line!
                         )
                     )
                 )
+            )
+            if "%EXT%"=="toml" (
+                >> "%OUT_DIR%\!out_name!.%EXT%" echo '''
             )
             if "!has_tag!"=="0" if defined PREAMBLE_TMP echo Warning: %%f has no %PREAMBLE_TAG% tag; skipping preambles >&2
 
@@ -235,3 +292,22 @@ if defined PREAMBLE_TMP del "%PREAMBLE_TMP%" 2>nul
 echo Generated %count% agents for %LABEL% (%OUT_DIR%^)
 echo Generated master index (%MASTER_FILE%^)
 endlocal
+exit /b 0
+
+:slugify
+set "slug_src=%~1"
+set "slug_out="
+:slugify_loop
+if not defined slug_src goto :slugify_done
+set "slug_ch=!slug_src:~0,1!"
+set "slug_src=!slug_src:~1!"
+set "slug_lower="
+for %%l in (a b c d e f g h i j k l m n o p q r s t u v w x y z) do (
+    if /i "!slug_ch!"=="%%l" set "slug_lower=%%l"
+)
+if defined slug_lower set "slug_ch=!slug_lower!"
+if "!slug_ch!"=="_" set "slug_ch=-"
+set "slug_out=!slug_out!!slug_ch!"
+goto :slugify_loop
+:slugify_done
+goto :eof

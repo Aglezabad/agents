@@ -57,7 +57,7 @@ if "%PROVIDER%"=="cursor" (
 )
 if "%PROVIDER%"=="codex" (
     set "OUT_DIR=.codex\agents"
-    set "EXT=md"
+    set "EXT=toml"
 )
 if "%PROVIDER%"=="claude" (
     set "OUT_DIR=.claude\agents"

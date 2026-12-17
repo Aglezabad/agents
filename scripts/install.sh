@@ -24,11 +24,11 @@ while [ $# -gt 0 ]; do
             echo "Usage: $0 --provider <github|opencode|cursor|codex|claude>"
             echo ""
             echo "Providers:"
-            echo "  github   Install GitHub Copilot agent files to ~/.config/github-copilot/agents/"
+            echo "  github   Install GitHub Copilot agent files to ~/.copilot/agents/"
             echo "  opencode Install OpenCode agent files to ~/.config/opencode/agents/"
-            echo "  cursor   Install Cursor agent files to ~/.cursor/agents/ (macOS) or ~/.config/cursor/agents/ (Linux)"
-            echo "  codex    Install GitHub Codex agent files to ~/.config/codex/agents/"
-            echo "  claude   Install Claude Code agent files to ~/.config/claude/agents/"
+            echo "  cursor   Install Cursor agent files to ~/.cursor/agents/"
+            echo "  codex    Install GitHub Codex custom agent files to ~/.codex/agents/"
+            echo "  claude   Install Claude Code agent files to ~/.claude/agents/"
             exit 0
             ;;
         *)
@@ -50,7 +50,7 @@ case "$PROVIDER" in
     github)
         OUT_DIR=".github/agents"
         EXT="agent.md"
-        TARGET_DIR="$HOME/.config/github-copilot/agents"
+        TARGET_DIR="$HOME/.copilot/agents"
         ;;
     opencode)
         OUT_DIR=".opencode/agents"
@@ -60,21 +60,17 @@ case "$PROVIDER" in
     cursor)
         OUT_DIR=".cursor/agents"
         EXT="md"
-        if [ "$(uname -s)" = "Darwin" ]; then
-            TARGET_DIR="$HOME/.cursor/agents"
-        else
-            TARGET_DIR="$HOME/.config/cursor/agents"
-        fi
+        TARGET_DIR="$HOME/.cursor/agents"
         ;;
     codex)
         OUT_DIR=".codex/agents"
-        EXT="md"
-        TARGET_DIR="$HOME/.config/codex/agents"
+        EXT="toml"
+        TARGET_DIR="$HOME/.codex/agents"
         ;;
     claude)
         OUT_DIR=".claude/agents"
         EXT="md"
-        TARGET_DIR="$HOME/.config/claude/agents"
+        TARGET_DIR="$HOME/.claude/agents"
         ;;
     *)
         echo "Error: unknown provider '$PROVIDER'" >&2
