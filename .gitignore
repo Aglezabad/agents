@@ -3,5 +3,7 @@
 .claude
 .opencode
 .cursor
+.agents
 agents/*.plus.txt
+commands/*.plus.txt
 AGENTS.md

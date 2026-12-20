@@ -150,6 +150,49 @@ scripts\check-sync.bat --provider claude
 
 Exits with code 0 if generated files match `agents/`, or 1 if any file is out of sync.
 
+## Commands
+
+Flow commands are defined as agnostic plain-text files in `commands/*.txt` and
+generated as Agent Skills for every provider. Public command definitions live in
+`commands/<ID>.txt`. Private definitions developed in the
+[`agents-plus`](https://univunix.com/aglezabad/agents-plus) repository use the
+`<ID>.plus.txt` suffix; copy them manually into `commands/` (gitignored via
+`commands/*.plus.txt`), exactly like `agents/*.plus.txt`.
+
+Command bodies are self-contained: they do not inject `preambles/`.
+
+Generate, install and verify command skills:
+
+```bash
+# Linux / macOS / WSL
+./scripts/generate-skills.sh --provider opencode
+./scripts/install-skills.sh --provider opencode
+./scripts/check-sync-skills.sh --provider opencode
+```
+
+```batch
+:: Windows
+scripts\generate-skills.bat --provider opencode
+scripts\install-skills.bat --provider opencode
+scripts\check-sync-skills.bat --provider opencode
+```
+
+`--provider` accepts `github`, `opencode`, `cursor`, `codex` or `claude`.
+Generated skills are staged in gitignored provider directories and installed
+globally as follows:
+
+| Provider | Staging path | Global install target | Invocation |
+|---|---|---|---|
+| GitHub Copilot | `.github/skills/<slug>/SKILL.md` | `~/.copilot/skills/` | `/name` |
+| OpenCode | `.opencode/skills/<slug>/SKILL.md` | `~/.config/opencode/skills/` | `@skill-id` / skill tool |
+| Cursor | `.cursor/skills/<slug>/SKILL.md` | `~/.cursor/skills/` | `/name` |
+| OpenAI Codex | `.agents/skills/<slug>/SKILL.md` | `~/.agents/skills/` | `$skill` / `/skills` |
+| Claude Code | `.claude/skills/<slug>/SKILL.md` | `~/.claude/skills/` | `/name` |
+
+Installing overwrites generated skill files but does not delete unrelated user
+skills. See [`docs/COMMAND-STRUCTURE.md`](docs/COMMAND-STRUCTURE.md) for source
+metadata, slug rules and generation details.
+
 ## Preambles
 
 Optional behavior blocks in `preambles/` are injected into every generated agent file at the location of the `[**PREAMBLES**]` marker — the marker line is replaced by the preamble content. **All preambles are included by default.** If an agent file has no marker, preambles are skipped for that agent.
@@ -189,7 +232,7 @@ To add a new preamble, drop a `name.txt` file in `preambles/`; it is picked up a
 2. Run `scripts/generate.sh --provider <name>` (or `.bat`)
 3. Commit both `agents/` and the generated files
 
-See [`docs/AGENT-STRUCTURE.md`](docs/AGENT-STRUCTURE.md) for the full file format (metadata header, body skeleton, preamble marker, tests) and a minimal example.
+See [`docs/AGENT-STRUCTURE.md`](docs/AGENT-STRUCTURE.md) for the full file format (metadata header, body skeleton, preamble marker, tests) and a minimal example, and [`docs/COMMAND-STRUCTURE.md`](docs/COMMAND-STRUCTURE.md) for command definitions generated as provider skills.
 
 ## Usage
 
