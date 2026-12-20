@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 
 set "SCRIPT_DIR=%~dp0"
 for %%I in ("%SCRIPT_DIR%..") do set "REPO_DIR=%%~fI"
-set "TEMP_DIR=%TEMP%\agents-plus-skills-sync-%RANDOM%-%RANDOM%"
+set "TEMP_DIR=%TEMP%\agents-skills-sync-%RANDOM%-%RANDOM%"
 
 set "PROVIDER="
 set "SKILLS_REL="

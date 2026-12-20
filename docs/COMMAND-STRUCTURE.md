@@ -5,19 +5,15 @@ sources. They generate Agent Skills for every supported provider. Generated
 skills are local staging artifacts and are gitignored; global installation
 copies them to documented user-level skill directories.
 
-Public definitions use `commands/<ID>.txt`. Private definitions developed in the
-private `agents-plus` repository use `<ID>.plus.txt`; copy them manually into
-`commands/` and keep the suffix. The path `commands/*.plus.txt` is gitignored,
-analogous to `agents/*.plus.txt`.
+Command definitions use `commands/<ID>.txt`.
 
 ## 1. File location and name
 
 ```text
 commands/<ID>.txt
-commands/<ID>.plus.txt   # private source copied from agents-plus, gitignored
 ```
 
-- One command per file, for example `commands/FEATURE.plus.txt`.
+- One command per file, for example `commands/FEATURE.txt`.
 - `ID` may contain `A-Z`, `a-z`, `0-9`, `_` and `-`. The generated slug is the
   ID lowercased with `_` replaced by `-` (`FEATURE` -> `feature`,
   `RUN_CHECKS` -> `run-checks`).
@@ -142,26 +138,16 @@ scripts\check-sync-skills.bat --provider <github|opencode|cursor|codex|claude>
 
 ## 7. Adding a command
 
-Public commands:
-
 1. Create `commands/<ID>.txt` with the metadata header and body.
 2. Keep it self-contained: no `[**PREAMBLES**]` marker.
 3. Add tests/documentation if needed.
 4. Run all five providers through `generate-skills` and `check-sync-skills`.
 
-Private commands from `agents-plus`:
-
-1. Develop and keep the source in `agents-plus` as `commands/<ID>.plus.txt`.
-2. Copy it manually into `agents/commands/`, keeping the `.plus.txt` suffix.
-   That path is gitignored and must not be committed here.
-3. Run the same scripts from this `agents` repository.
-4. Do not commit the copied source or generated skill files to `agents`.
-
 ## Checklist
 
-- [ ] `commands/<ID>.txt` (public) or `commands/<ID>.plus.txt` (private, ignored) present with `ID`, `DESCRIPTION` and optional `NAME` / `ARGUMENT-HINT`
+- [ ] `commands/<ID>.txt` exists with `ID`, `DESCRIPTION` and optional `NAME` / `ARGUMENT-HINT`
 - [ ] First blank line separates metadata from the body
 - [ ] Body contains gates, bounded loops and fail-loud reporting where applicable
 - [ ] No `[**PREAMBLES**]` marker
 - [ ] All five providers generated and `check-sync-skills` passes
-- [ ] No private `.plus.txt` source or generated skill file committed to `agents`
+- [ ] No generated skill file committed to `agents`

@@ -153,11 +153,8 @@ Exits with code 0 if generated files match `agents/`, or 1 if any file is out of
 ## Commands
 
 Flow commands are defined as agnostic plain-text files in `commands/*.txt` and
-generated as Agent Skills for every provider. Public command definitions live in
-`commands/<ID>.txt`. Private definitions developed in the
-[`agents-plus`](https://univunix.com/aglezabad/agents-plus) repository use the
-`<ID>.plus.txt` suffix; copy them manually into `commands/` (gitignored via
-`commands/*.plus.txt`), exactly like `agents/*.plus.txt`.
+generated as Agent Skills for every provider. Command definitions live in
+`commands/<ID>.txt`.
 
 Command bodies are self-contained: they do not inject `preambles/`.
 
@@ -190,7 +187,9 @@ globally as follows:
 | Claude Code | `.claude/skills/<slug>/SKILL.md` | `~/.claude/skills/` | `/name` |
 
 Installing overwrites generated skill files but does not delete unrelated user
-skills. See [`docs/COMMAND-STRUCTURE.md`](docs/COMMAND-STRUCTURE.md) for source
+skills. See [`docs/SKILL-STRUCTURE.md`](docs/SKILL-STRUCTURE.md) for how to
+create skills in the current repository, and
+[`docs/COMMAND-STRUCTURE.md`](docs/COMMAND-STRUCTURE.md) for command source
 metadata, slug rules and generation details.
 
 ## Preambles
@@ -232,7 +231,7 @@ To add a new preamble, drop a `name.txt` file in `preambles/`; it is picked up a
 2. Run `scripts/generate.sh --provider <name>` (or `.bat`)
 3. Commit both `agents/` and the generated files
 
-See [`docs/AGENT-STRUCTURE.md`](docs/AGENT-STRUCTURE.md) for the full file format (metadata header, body skeleton, preamble marker, tests) and a minimal example, and [`docs/COMMAND-STRUCTURE.md`](docs/COMMAND-STRUCTURE.md) for command definitions generated as provider skills.
+See [`docs/AGENT-STRUCTURE.md`](docs/AGENT-STRUCTURE.md) for the full file format (metadata header, body skeleton, preamble marker, tests) and a minimal example, [`docs/SKILL-STRUCTURE.md`](docs/SKILL-STRUCTURE.md) for creating skills, and [`docs/COMMAND-STRUCTURE.md`](docs/COMMAND-STRUCTURE.md) for command definitions generated as provider skills.
 
 ## Usage
 

@@ -3,8 +3,6 @@
 # Exits 0 if in sync, 1 if any generated file differs.
 #
 # Usage: ./scripts/check-sync-skills.sh --provider <github|opencode|cursor|codex|claude>
-# Manually copied private command sources use the *.plus.txt suffix and are
-# gitignored in commands/.
 
 set -e
 

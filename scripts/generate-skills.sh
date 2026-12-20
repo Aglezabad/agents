@@ -1,7 +1,6 @@
 #!/bin/sh
 # Command skill generator (POSIX Shell)
-# Reads commands/*.txt (including manually copied *.plus.txt sources) and
-# generates provider Agent Skills.
+# Reads commands/*.txt and generates provider Agent Skills.
 #
 # Usage: ./scripts/generate-skills.sh --provider <github|opencode|cursor|codex|claude>
 
